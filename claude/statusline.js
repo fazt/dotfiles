@@ -250,6 +250,42 @@ process.stdin.on('end', () => {
     return out;   // cache vencida, pero mejor un dato viejo que ninguno
   }
 
+  // ── Agentes trabajando (FXCode) ───────────────────────────────────────────
+  // scripts/fxc-agents cuenta las tareas en Working con sesion de trabajo
+  // abierta, en todas las maquinas. Llama a la API, asi que igual que el barrido
+  // global solo se LEE su cache y, si vencio, se refresca en segundo plano.
+  const AGENTS_TTL_MS  = 60 * 1000;
+  const AGENTS_LOCK_MS = 90 * 1000;
+  function fxcAgents() {
+    const cache = path.join(os.tmpdir(), 'claude-statusline-agents.json');
+    let out = null;
+    let fresh = false;
+    try {
+      const st = fs.statSync(cache);
+      out = JSON.parse(fs.readFileSync(cache, 'utf8'));
+      fresh = (Date.now() - st.mtimeMs) < AGENTS_TTL_MS;
+    } catch { /* sin cache todavia */ }
+    if (fresh) return out;
+    const lock = path.join(os.tmpdir(), 'claude-statusline-agents.lock');
+    try {
+      if (Date.now() - fs.statSync(lock).mtimeMs < AGENTS_LOCK_MS) return out;
+    } catch { /* sin candado */ }
+    try { fs.writeFileSync(lock, String(process.pid)); } catch { return out; }
+    try {
+      const script = path.join(os.homedir(), 'dotfiles', 'scripts', 'fxc-agents');
+      if (fs.existsSync(script)) {
+        const child = spawn(
+          'bash',
+          ['-c', `timeout 60 "${script}" --json > "${cache}.tmp" 2>/dev/null && mv -f "${cache}.tmp" "${cache}"`],
+          { detached: true, stdio: 'ignore', windowsHide: true },
+        );
+        child.unref();
+      }
+    } catch { /* sin bash: no se pinta */ }
+    return out;
+  }
+  const agents = fxcAgents();
+
   let wtCount = 0;
   if (branch) {
     const wl = git(['worktree', 'list']);
@@ -308,7 +344,15 @@ process.stdin.on('end', () => {
   // pinta un texto fijo, nunca el bridgeSessionId.
   const rcPart = isRemoteControlled(data?.session_id) ? ` ${BLUE}⇅remote${RESET}` : '';
 
-  const line1 = `${userPart} ${arrow} ${dirPart}${gitPart}${statusPart}${rcPart}`;
+  // ⚙N agentes trabajando en tareas de FXCode (todas las maquinas); si alguno
+  // corre en otra maquina se agrega cuantos estan en esta: ⚙3·1aqui.
+  let agentsPart = '';
+  if (agents?.total > 0) {
+    const here = agents.here < agents.total ? `${DIM}·${agents.here}aquí${RESET}` : '';
+    agentsPart = ` ${LGREEN}⚙${agents.total}${RESET}${here}`;
+  }
+
+  const line1 = `${userPart} ${arrow} ${dirPart}${gitPart}${statusPart}${rcPart}${agentsPart}`;
 
   // ── Line 2: Claude info ───────────────────────────────────────────────────
   const sep = ` ${DIM}|${RESET} `;

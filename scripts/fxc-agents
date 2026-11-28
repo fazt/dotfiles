@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// Count the agents working right now on FXCode tasks, for the Claude Code statusline.
+//
+// An agent counts when its task is in Working, is not stale (FXCode marks a task
+// stale after the project's staleWorkingHours without changes) and has an open
+// work session (`fxc tasks start` opens it; `fxc tasks finish` closes it).
+// Covers every machine, not only this one.
+//
+// Usage: fxc-agents [--json]
+//   --json  {"total":N,"here":M,"agents":[{task,project,host,agent,branch}]}
+//
+// Needs a logged-in `fxc`. On any error it exits 1 and prints nothing, so the
+// statusline keeps its previous cache.
+
+const { execFileSync } = require('child_process');
+const os = require('os');
+
+const fxc = (args) => JSON.parse(execFileSync('fxc', [...args, '--json'], {
+  encoding: 'utf8', timeout: 20000, stdio: ['ignore', 'pipe', 'ignore'],
+}));
+const items = (d) => (Array.isArray(d) ? d : d?.items ?? d?.data ?? []);
+
+try {
+  const working = items(fxc(['tasks', 'list', '--status', 'Working']))
+    .filter((t) => !t.stale && !t.archivedAt);
+  const taskIds = new Set(working.map((t) => t.id));
+  const projects = [...new Set(working.map((t) => t.projectId).filter(Boolean))];
+
+  const agents = [];
+  for (const pid of projects) {
+    let status;
+    try { status = fxc(['worktrees', 'status', '--project-id', pid]); } catch { continue; }
+    for (const s of status.sessions ?? []) {
+      if (s.endedAt || !taskIds.has(s.taskId)) continue;
+      const t = working.find((w) => w.id === s.taskId);
+      agents.push({
+        task: s.task?.title ?? t?.title ?? s.taskId,
+        project: t?.project?.title ?? pid,
+        host: s.hostname ?? null,
+        agent: s.agent ?? null,
+        branch: s.branch ?? null,
+      });
+    }
+  }
+
+  const host = os.hostname();
+  const out = { total: agents.length, here: agents.filter((a) => a.host === host).length, agents };
+  if (process.argv.includes('--json')) {
+    process.stdout.write(JSON.stringify(out) + '\n');
+  } else if (!agents.length) {
+    console.log('No agents working');
+  } else {
+    for (const a of agents) console.log(`${a.project} · ${a.task}  [${a.agent ?? '?'} @ ${a.host ?? '?'}]`);
+  }
+} catch {
+  process.exit(1);
+}
