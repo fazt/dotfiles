@@ -102,6 +102,17 @@ type = "pane"
 description = "lazysql en el proyecto"
 command = 'node "%APPDATA%\herdr\scripts\lazysql-here.mjs"'
 
+# Monitor de procesos: bottom (btm), el equivalente a htop en Windows, en un
+# pane temporal que se cierra al salir con q. M de monitor (Shift+H no, porque
+# herdr parece usar Shift+H/J/K/L para los panes). Ruta completa por lo mismo
+# que lazygit: el PATH del servidor puede no incluirlo. En Linux/macOS,
+# install.sh la cambia por btm del PATH, o htop si btm no esta.
+[[keys.command]]
+key = "prefix+shift+m"
+type = "pane"
+description = "Monitor de procesos (btm)"
+command = '"C:\Program Files\bottom\bin\btm.exe"'
+
 # El explorador va como pane LATERAL, no como pane temporal: con type = "pane"
 # herdr ignora direction y ratio, asi que el split lo hace el script. Tambien
 # actua como interruptor: la misma tecla lo abre y lo cierra.

@@ -7,8 +7,8 @@ Windows (zsh on Linux/macOS), a session picker on `Ctrl+P`, and shortcuts for nv
 side file explorer.
 
 `config.toml` is the Windows version. On Linux/macOS, `install.sh` generates the local one from it:
-it swaps the shell, points every script at `~/.config/herdr/scripts` and runs `lazygit` from the
-`PATH`, so there is a single copy to maintain.
+it swaps the shell, points every script at `~/.config/herdr/scripts` and runs `lazygit` and the
+process monitor (`btm`, or `htop`) from the `PATH`, so there is a single copy to maintain.
 
 ## Shortcuts
 
@@ -20,6 +20,7 @@ it swaps the shell, points every script at `~/.config/herdr/scripts` and runs `l
 | `prefix+Shift+L` | lazygit in the focused pane's repo; outside a repo, the repos below it (see below) |
 | `prefix+Shift+S` | lazysql on the project's database, found in its `.env` files or SQLite files (see below) |
 | `prefix+Shift+F` | file explorer (yazi) in a pane on the right |
+| `prefix+Shift+M` | process monitor in a temporary pane: bottom (`btm`) on Windows; `btm` or, if missing, `htop` on Linux/macOS. Quit with `q` |
 | `prefix+Shift+G` / `prefix+Alt+G` / `prefix+Alt+D` | new / open / remove worktree |
 
 ## lazygit (`prefix+Shift+L`)
@@ -145,7 +146,9 @@ cd dotfiles/herdr
 bash install.sh
 ```
 
-`config.toml` is the Windows version. `install.sh` writes a Unix copy to `~/.config/herdr/`
-with two lines changed: `default_shell` becomes zsh (or your `$SHELL` if zsh is missing;
-override with `HERDR_SHELL=/bin/bash bash install.sh`) and the `Ctrl+P` command points to
-`~/.config/herdr/scripts/goto.mjs`. Edit `config.toml` here and rerun the installer.
+`config.toml` is the Windows version. `install.sh` writes a Unix copy to `~/.config/herdr/`:
+`default_shell` becomes zsh (or your `$SHELL` if zsh is missing; override with
+`HERDR_SHELL=/bin/bash bash install.sh`), the script commands point to `~/.config/herdr/scripts/`
+with the absolute path of `node`, `lazygit` runs from the `PATH`, and the process monitor runs
+`btm` from the `PATH` or falls back to `htop`. If a command still has a Windows path, the
+installer stops instead of writing a broken config. Edit `config.toml` here and rerun the installer.

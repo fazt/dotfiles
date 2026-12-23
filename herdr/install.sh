@@ -3,7 +3,8 @@
 #
 # config.toml es la version de Windows. Aqui se genera la de Unix a partir de
 # ella, para no mantener dos copias: cambia el shell, apunta cada script a
-# $DEST/scripts con la ruta absoluta de node.
+# $DEST/scripts con la ruta absoluta de node y lanza el monitor de procesos
+# (btm, o htop si falta) desde el PATH.
 set -e
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -35,6 +36,10 @@ out = out.replace(/^default_shell = .*$/m, `default_shell = ${q(shell)}`);
 // node "%APPDATA%\herdr\scripts\X.mjs" -> /ruta/a/node "$DEST/scripts/X.mjs"
 out = out.replace(/^command = 'node "%APPDATA%\\herdr\\scripts\\([\w.-]+\.mjs)"'$/gm,
   (_, f) => `command = ${q(`${node} "${dest}/scripts/${f}"`)}`);
+// Monitor de procesos: en Windows, btm por su ruta de instalacion; aqui, btm
+// del PATH y, si no esta, htop (que casi siempre viene instalado).
+out = out.replace(/^command = '".*\\btm\.exe"'$/m,
+  `command = ${q('command -v btm >/dev/null 2>&1 && exec btm || exec htop')}`);
 out = out.replace(/^# El comando pasa por cmd\.exe.*$/m, "# Ruta generada por install.sh para esta maquina.");
 // Lo que siga teniendo rutas de Windows quedaria roto en silencio: mejor fallar.
 const left = out.split("\n").filter((l) => /^command = .*(%[A-Z_]+%|cmd |\\)/.test(l));
@@ -52,3 +57,5 @@ echo "herdr config installed in $DEST (shell: $SHELL_BIN)"
 for bin in fzf nvim lazygit lazysql yazi; do
   command -v "$bin" >/dev/null 2>&1 || echo "Falta $bin en el PATH: su atajo no funcionara."
 done
+command -v btm >/dev/null 2>&1 || command -v htop >/dev/null 2>&1 \
+  || echo "Falta btm (o htop) en el PATH: prefix+Shift+M no funcionara."
