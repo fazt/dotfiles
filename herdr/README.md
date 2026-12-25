@@ -7,8 +7,8 @@ Windows (zsh on Linux/macOS), a session picker on `Ctrl+P`, and shortcuts for nv
 side file explorer.
 
 `config.toml` is the Windows version. On Linux/macOS, `install.sh` generates the local one from it:
-it swaps the shell, points every script at `~/.config/herdr/scripts` and runs `lazygit` and the
-process monitor (`btm`, or `htop`) from the `PATH`, so there is a single copy to maintain.
+it swaps the shell, points every script at `~/.config/herdr/scripts` and runs `lazygit` from the
+`PATH`, so there is a single copy to maintain.
 
 ## Shortcuts
 
@@ -20,7 +20,7 @@ process monitor (`btm`, or `htop`) from the `PATH`, so there is a single copy to
 | `prefix+Shift+L` | lazygit in the focused pane's repo; outside a repo, the repos below it (see below) |
 | `prefix+Shift+S` | lazysql on the project's database, found in its `.env` files or SQLite files (see below) |
 | `prefix+Shift+F` | file explorer (yazi) in a pane on the right |
-| `prefix+Shift+M` | process monitor in a temporary pane: bottom (`btm`) on Windows; `btm` or, if missing, `htop` on Linux/macOS. Quit with `q` |
+| `prefix+Shift+M` | process monitor in a temporary pane: `btop`, or `btm` (bottom) or `htop` if it is missing, on Windows, Linux and macOS. Quit with `q` |
 | `prefix+Shift+G` / `prefix+Alt+G` / `prefix+Alt+D` | new / open / remove worktree |
 
 ## lazygit (`prefix+Shift+L`)
@@ -87,6 +87,19 @@ Override with `HERDR_SIDE_RATIO`, `HERDR_SIDE_CMD` or `HERDR_SIDE_YAZI_CONFIG`.
 Detection goes by the pane `label` that `pane rename` sets, not the terminal title: the
 title is overwritten by whatever runs inside the pane.
 
+## Process monitor (`prefix+Shift+M`)
+
+`scripts/monitor.mjs` opens the first monitor it finds: `btop`, then `btm` (bottom), then `htop`.
+It looks in the `PATH` and, on Windows, in the winget install folders too, because herdr's server
+may have started before the monitor was installed. To install btop:
+
+- Windows: `winget install aristocratos.btop4win` (btop's Windows port; winget names it `btop`)
+- Linux: `sudo apt install btop`
+- macOS: `brew install btop`
+
+`HERDR_MONITOR_DRYRUN=1 node monitor.mjs` prints which one it would open, and
+`HERDR_MONITOR_CMD` forces one.
+
 ## Ctrl+P session picker
 
 herdr ships a session navigator (`goto`, on `prefix+g`), but it opens in navigation mode —
@@ -149,6 +162,5 @@ bash install.sh
 `config.toml` is the Windows version. `install.sh` writes a Unix copy to `~/.config/herdr/`:
 `default_shell` becomes zsh (or your `$SHELL` if zsh is missing; override with
 `HERDR_SHELL=/bin/bash bash install.sh`), the script commands point to `~/.config/herdr/scripts/`
-with the absolute path of `node`, `lazygit` runs from the `PATH`, and the process monitor runs
-`btm` from the `PATH` or falls back to `htop`. If a command still has a Windows path, the
+with the absolute path of `node` and `lazygit` runs from the `PATH`. If a command still has a Windows path, the
 installer stops instead of writing a broken config. Edit `config.toml` here and rerun the installer.
